@@ -579,34 +579,55 @@ if(typeof Image!=='undefined'){
   }
 
   function createRoom() {
+        const ROOM_PREFIX = 'yaaaang-room-';
+
+  function createRoom() {
     const pwd = document.getElementById('room-pwd').value.trim();
     if (!pwd) return alert('請先輸入密碼！');
+    if (typeof Peer === 'undefined') {
+      return setStatus('連線套件載入失敗，請檢查網路或重新整理。');
+    }
     myRole = 'p1';
     setStatus('正在建立房間...');
-    peer = new Peer();
+    if (peer) peer.destroy();
+
+    peer = new Peer(ROOM_PREFIX + encodeURIComponent(pwd));
 
     peer.on('open', () => {
       setStatus('房間建立成功！請叫朋友輸入密碼「' + pwd + '」加入...');
     });
     peer.on('connection', (connection) => {
       conn = connection;
-      setupConnection();
-      enterGame();
+      conn.on('open', () => {
+        setupConnection();
+        enterGame();
+      });
     });
     peer.on('error', (err) => {
-      setStatus('開房失敗（可能是密碼已被佔用，請換一組）：' + err.type);
+      if (err.type === 'unavailable-id') {
+        setStatus('這個密碼已被佔用，請換一組密碼！');
+      } else {
+        setStatus('開房失敗：' + err.type);
+      }
     });
   }
 
   function joinRoom() {
     const pwd = document.getElementById('room-pwd').value.trim();
     if (!pwd) return alert('請先輸入密碼！');
+    if (typeof Peer === 'undefined') {
+      return setStatus('連線套件載入失敗，請檢查網路或重新整理。');
+    }
     myRole = 'p2';
     setStatus('正在連線到房間...');
+    if (peer) peer.destroy();
+
     peer = new Peer();
 
     peer.on('open', () => {
-      conn = peer.connect(ROOM_PREFIX + pwd);
+      conn = peer.connect(ROOM_PREFIX + encodeURIComponent(pwd), {
+        reliable: true
+      });
       conn.on('open', () => {
         setupConnection();
         enterGame();
@@ -615,12 +636,9 @@ if(typeof Image!=='undefined'){
         setStatus('找不到房間，請確認 1P 是否已開房或密碼是否正確。');
       });
     });
-  }
-
-  function sendAction(actionData) {
-    if (conn && conn.open) {
-      conn.send(actionData);
-    }
+    peer.on('error', (err) => {
+      setStatus('找不到房間，請確認 1P 是否已開房或密碼是否正確（' + err.type + '）。');
+    });
   }
 
   function setupConnection() {
