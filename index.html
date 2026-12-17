@@ -553,10 +553,11 @@ if(typeof Image!=='undefined'){
 </script>
 
 <script>
+ <script>
   let peer = null;
   let conn = null;
   let myRole = null; // 'p1' 或 'p2'
-  const ROOM_PREFIX = 'my-fight-game-2026-';
+  const ROOM_PREFIX = 'yaaaang-room-';
 
   function setStatus(msg) {
     const el = document.getElementById('lobby-status');
@@ -569,7 +570,6 @@ if(typeof Image!=='undefined'){
       lobby.style.display = 'none';
       lobby.style.pointerEvents = 'none';
     }
-    // 連線後自動將選角游標切到對應的玩家
     if (myRole === 'p1') {
       picking = 0;
     } else if (myRole === 'p2') {
@@ -577,9 +577,6 @@ if(typeof Image!=='undefined'){
     }
     if (typeof render === 'function') render();
   }
-
-  function createRoom() {
-        const ROOM_PREFIX = 'yaaaang-room-';
 
   function createRoom() {
     const pwd = document.getElementById('room-pwd').value.trim();
@@ -641,6 +638,12 @@ if(typeof Image!=='undefined'){
     });
   }
 
+  function sendAction(actionData) {
+    if (conn && conn.open) {
+      conn.send(actionData);
+    }
+  }
+
   function setupConnection() {
     conn.on('data', (data) => {
       if (!data || !data.type) return;
@@ -664,7 +667,6 @@ if(typeof Image!=='undefined'){
     });
   }
 
-  // 把「開始對戰」按鈕同步給對方
   const origGoBtn = $('go');
   if (origGoBtn) {
     const prevClick = origGoBtn.onclick;
@@ -674,5 +676,4 @@ if(typeof Image!=='undefined'){
     };
   }
 </script>
-</body>
-</html>
+
